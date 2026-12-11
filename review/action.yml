@@ -31,12 +31,22 @@ runs:
         REPO: ${{ github.repository }}
         PR: ${{ github.event.pull_request.number }}
         TITLE: ${{ github.event.pull_request.title }}
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
         TEMPLATE: ${{ github.action_path }}/prompt.md
       run: |
         set -euo pipefail
         WORK="$RUNNER_TEMP/ai-review"; rm -rf "$WORK"; mkdir -p "$WORK"
         # The diff goes inside the workspace so every CLI can read it from its (read-only) sandbox.
-        mkdir -p .ai-review && gh pr diff "$PR" --repo "$REPO" > .ai-review/pr.diff
+        mkdir -p .ai-review
+        if ! gh pr diff "$PR" --repo "$REPO" > .ai-review/pr.diff 2> "$WORK/diff.err"; then
+          cat "$WORK/diff.err" >&2
+          grep -q too_large "$WORK/diff.err" || exit 1
+          # GitHub won't serve a diff over 20,000 lines (e.g. a whole module moved in): build it from the
+          # checkout instead. The checkout is the PR's merge commit, so base..HEAD is the PR's change.
+          echo "::notice::Diff too large for the GitHub API; using git diff against the base commit"
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          git diff --no-color "$BASE_SHA" HEAD > .ai-review/pr.diff
+        fi
         export DIFF=.ai-review/pr.diff
         python3 - "$TEMPLATE" "$WORK/prompt.md" <<'PY'
         import os,sys
