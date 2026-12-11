@@ -42,10 +42,17 @@ runs:
           cat "$WORK/diff.err" >&2
           grep -q too_large "$WORK/diff.err" || exit 1
           # GitHub won't serve a diff over 20,000 lines (e.g. a whole module moved in): build it from the
-          # checkout instead. The checkout is the PR's merge commit, so base..HEAD is the PR's change.
+          # checkout instead. Normally that is the PR's merge commit, whose first parent is the exact base it
+          # was built on (the event's base.sha can be older); otherwise fall back to the event's base.sha.
           echo "::notice::Diff too large for the GitHub API; using git diff against the base commit"
-          git fetch --no-tags --depth=1 origin "$BASE_SHA"
-          git diff --no-color "$BASE_SHA" HEAD > .ai-review/pr.diff
+          git fetch --no-tags --depth=2 origin "$(git rev-parse HEAD)"
+          if git rev-parse -q --verify 'HEAD^2' > /dev/null; then
+            BASE=$(git rev-parse 'HEAD^1')
+          else
+            git fetch --no-tags --depth=1 origin "$BASE_SHA"
+            BASE=$BASE_SHA
+          fi
+          git diff --no-color "$BASE" HEAD > .ai-review/pr.diff
         fi
         export DIFF=.ai-review/pr.diff
         python3 - "$TEMPLATE" "$WORK/prompt.md" <<'PY'
