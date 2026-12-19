@@ -257,7 +257,7 @@ Install several Xcodes side by side (e.g. with [xcodes](https://github.com/Xcode
 | | `build-number` | `YYMMDD01` | Numeric only |
 | | `fastlane-lane` | — | Run `bundle exec fastlane <lane>` instead |
 | | `signing` | `cloud` | `manual` = your Distribution identity + App Store profiles ([docs](docs/manual-signing.md)) |
-| | `platform` | `iOS` | `macCatalyst` = archive the Mac Catalyst app and upload it to the app's macOS platform (cloud signing; exports a `.pkg`). Add the macOS platform to the app in App Store Connect first |
+| | `platform` | `iOS` | `macCatalyst` = archive the Mac Catalyst app and upload it to the app's macOS platform (cloud signing; exports a `.pkg`). Add the macOS platform to the app in App Store Connect first. `tvOS` = archive a tvOS scheme (usually the Apple TV target's own scheme, e.g. `scheme: MyAppTV`) and upload it to the app's tvOS platform (cloud signing; exports an `.ipa`). Add the tvOS platform to the app in App Store Connect first |
 | ai-review | `provider` | `claude` | `claude`, `codex` or `gemini` |
 | | `model` | provider default | e.g. `claude-opus-5-5` |
 | | `runner` | `auto` | `auto` = your Mac's `claude-review` runner |

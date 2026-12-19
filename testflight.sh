@@ -16,14 +16,18 @@ security unlock-keychain -p "$(cat $HOME/.appstoreconnect/ci-keychain.pass)" $CI
 SIGNING=${SIGNING_STYLE:-cloud}
 typeset -A PROFILES; CERT=""
 
-# Platform: the iOS app, or the same target built as a Mac Catalyst app (uploaded to the app's macOS platform;
-# exports a .pkg). Mac App Store signing also needs an installer identity, which cloud signing provides.
+# Platform: the iOS app, the same target built as a Mac Catalyst app (uploaded to the app's macOS platform;
+# exports a .pkg; Mac App Store signing also needs an installer identity, which cloud signing provides), or a
+# tvOS app (usually its own scheme/target, uploaded to the app's tvOS platform; exports an .ipa).
 case ${PLATFORM:-iOS} in
   iOS|ios)         PLATFORM=iOS; ARCHIVE_DEST=generic/platform=iOS; PACKAGE=ipa; SUFFIX='' ;;
   macCatalyst|mac-catalyst|maccatalyst)
                    PLATFORM=macCatalyst; ARCHIVE_DEST='generic/platform=macOS,variant=Mac Catalyst'; PACKAGE=pkg; SUFFIX=-mac
                    [[ $SIGNING == cloud ]] || { echo "::error::platform macCatalyst supports cloud signing only for now"; exit 1; } ;;
-  *)               echo "::error::platform must be iOS or macCatalyst (got '$PLATFORM')"; exit 1 ;;
+  tvOS|tvos|appletvos)
+                   PLATFORM=tvOS; ARCHIVE_DEST=generic/platform=tvOS; PACKAGE=ipa; SUFFIX=-tv
+                   [[ $SIGNING == cloud ]] || { echo "::error::platform tvOS supports cloud signing only for now"; exit 1; } ;;
+  *)               echo "::error::platform must be iOS, macCatalyst or tvOS (got '$PLATFORM')"; exit 1 ;;
 esac
 
 # Upload auth: per-team file first (ci-<TEAMID>.env), then the default ci.env.
@@ -179,7 +183,8 @@ fi
 echo "archive-path=$ARCHIVE" >> $GITHUB_OUTPUT
 echo "build-number=$FINAL" >> $GITHUB_OUTPUT
 {
-  echo "### $SCHEME $VERSION ($FINAL)$([[ $PLATFORM == macCatalyst ]] && echo ' — Mac Catalyst')"
+  case $PLATFORM in macCatalyst) LABEL=' — Mac Catalyst' ;; tvOS) LABEL=' — tvOS' ;; *) LABEL='' ;; esac
+  echo "### $SCHEME $VERSION ($FINAL)$LABEL"
   echo "- Bundle ID: \`$BUNDLE_ID\`"
   echo "- Commit: \`$(git rev-parse --short HEAD)\` ($BRANCH_LABEL)"
   if [[ $DEST == upload ]]; then
