@@ -32,7 +32,7 @@ inputs:
     description: Xcode path or version (27.1, 27); empty = the repo's .xcode-version, else the runner default
     default: ''
   platform:
-    description: "'iOS' (default) or 'macCatalyst' — archive the Mac Catalyst app and upload it to the app's macOS platform in App Store Connect (cloud signing only)"
+    description: "'iOS' (default), 'macCatalyst' — archive the Mac Catalyst app and upload it to the app's macOS platform in App Store Connect — or 'tvOS' — archive a tvOS scheme and upload it to the app's tvOS platform (macCatalyst and tvOS: cloud signing only)"
     default: iOS
 outputs:
   archive-path:
