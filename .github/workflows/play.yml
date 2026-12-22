@@ -1,0 +1,47 @@
+# Reusable: build any branch/tag/commit of an Android app, sign it with the upload key kept on the self-hosted Mac and
+# upload it to a Google Play testing track. The Android counterpart of testflight.yml; production is never touched.
+name: Google Play
+on:
+  workflow_call:
+    inputs:
+      package: { type: string, required: true, description: 'Application ID, e.g. com.example.app' }
+      tasks: { type: string, default: ':app:bundleRelease' }
+      bundles: { type: string, default: 'app/build/outputs/bundle/*elease/*.aab', description: 'Paths or patterns relative to directory; several bundles go into one release' }
+      directory: { type: string, default: android, description: 'Folder with gradlew, relative to the repo root' }
+      branch: { type: string, default: '', description: 'Ref to build; empty = the ref the workflow was dispatched on' }
+      upload: { type: boolean, default: true, description: 'false = build and sign only; the bundle is kept as an artifact' }
+      track: { type: string, default: internal, description: 'Testing tracks only (internal, alpha, beta, or your own closed track)' }
+      status: { type: string, default: draft, description: 'draft, or completed = testers get it right away' }
+      version-code: { type: string, default: date, description: 'date (YYMMDD01), next (highest on Play + 1), project (the Gradle project decides) or a number' }
+      signing: { type: string, default: runner, description: 'runner (upload key set up on the Mac) or project (the Gradle project signs)' }
+      release-notes: { type: string, default: '' }
+      release-notes-language: { type: string, default: en-US }
+      java-home: { type: string, default: '' }
+      runner-label: { type: string, default: macos-xcode }
+jobs:
+  play:
+    runs-on: [self-hosted, "${{ inputs.runner-label }}"]
+    concurrency: play-${{ github.repository }}-${{ inputs.package }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branch || github.ref }}
+          # A project that derives its version code from the commit count needs the whole history.
+          fetch-depth: ${{ inputs.version-code == 'project' && '0' || '1' }}
+      - uses: puyanlin/ios-selfhosted-ci/android/play@v1
+        with:
+          package: ${{ inputs.package }}
+          tasks: ${{ inputs.tasks }}
+          bundles: ${{ inputs.bundles }}
+          directory: ${{ inputs.directory }}
+          upload: ${{ inputs.upload }}
+          track: ${{ inputs.track }}
+          status: ${{ inputs.status }}
+          version-code: ${{ inputs.version-code }}
+          signing: ${{ inputs.signing }}
+          release-notes: ${{ inputs.release-notes }}
+          release-notes-language: ${{ inputs.release-notes-language }}
+          java-home: ${{ inputs.java-home }}

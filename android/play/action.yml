@@ -1,0 +1,65 @@
+name: Android to Google Play
+description: Build, sign and upload an Android App Bundle to a Google Play testing track from your own Mac runner.
+inputs:
+  package:
+    description: Application ID, e.g. com.example.app
+    required: true
+  tasks:
+    description: Space-separated Gradle tasks that build the release bundle(s)
+    default: ':app:bundleRelease'
+  bundles:
+    description: Space-separated paths or patterns of the bundles to upload, relative to directory. Several bundles (phone + TV) go into one release
+    default: 'app/build/outputs/bundle/*elease/*.aab'
+  directory:
+    description: Folder of the Gradle project (where gradlew is), relative to the repo root
+    default: android
+  upload:
+    description: "'true' uploads to Google Play; 'false' only builds and signs, and keeps the bundle as an artifact (dry run)"
+    default: 'true'
+  track:
+    description: "Testing track: internal, alpha (closed), beta (open), or your own closed track. Production is refused"
+    default: internal
+  status:
+    description: "'draft' (default; roll it out in Play Console) or 'completed' (testers get it right away)"
+    default: draft
+  version-code:
+    description: "'date' = today's YYMMDD01, 'next' = highest on Google Play + 1 (both passed as -PversionCode), 'project' = the Gradle project decides, or a number"
+    default: date
+  signing:
+    description: "'runner' = sign with the upload key set up on the Mac (scripts/ci-signing-setup.sh android), 'project' = the Gradle project signs the bundle itself"
+    default: runner
+  release-notes:
+    description: 'Plain text, or JSON such as [{"language":"zh-TW","text":"…"}]'
+    default: ''
+  release-notes-language:
+    description: Language of plain-text release notes
+    default: en-US
+  java-home:
+    description: JDK home (~/ allowed); empty = JAVA_HOME, else Android Studio's own JDK
+    default: ''
+runs:
+  using: composite
+  steps:
+    - id: run
+      shell: zsh {0}
+      env:
+        PACKAGE: ${{ inputs.package }}
+        TASKS: ${{ inputs.tasks }}
+        BUNDLES: ${{ inputs.bundles }}
+        PROJECT_DIR: ${{ inputs.directory }}
+        UPLOAD: ${{ inputs.upload }}
+        TRACK: ${{ inputs.track }}
+        RELEASE_STATUS: ${{ inputs.status }}
+        VERSION_CODE: ${{ inputs.version-code }}
+        SIGNING: ${{ inputs.signing }}
+        RELEASE_NOTES: ${{ inputs.release-notes }}
+        RELEASE_NOTES_LANGUAGE: ${{ inputs.release-notes-language }}
+        JAVA_HOME_INPUT: ${{ inputs.java-home }}
+      run: exec ${{ github.action_path }}/../play.sh
+    - if: inputs.upload != 'true'
+      uses: actions/upload-artifact@v4
+      with:
+        name: signed-bundle
+        path: ${{ steps.run.outputs.bundle-dir }}/*.aab
+        retention-days: 7
+        compression-level: 0

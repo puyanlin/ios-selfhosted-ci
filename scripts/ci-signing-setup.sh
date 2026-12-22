@@ -11,6 +11,10 @@
 #   ci-signing-setup.sh p12 <distribution.p12>            import an Apple Distribution identity into ci.keychain (asks for the .p12 password)
 #   ci-signing-setup.sh profile <file.mobileprovision>... install App Store provisioning profiles (checked against ci.keychain)
 #   ci-signing-setup.sh appleid <apple-id> --team TEAMID  upload with an Apple ID + app-specific password instead of an API key
+# Android (Google Play upload key, for play.yml; see docs/android.md):
+#   ci-signing-setup.sh android <application-id> <upload.jks> [--alias upload] [--from-login <keychain item>]
+#                                                         remember where the keystore is and put its password into ci.keychain
+#                                                         (asks for it, or copies it from an item in your login keychain)
 set -euo pipefail
 
 DIR=$HOME/.appstoreconnect
@@ -94,6 +98,40 @@ appleid)
   { grep -v '^ASC_APPLE_ID=' $env || true; printf 'ASC_APPLE_ID=%s\n' "$appleid"; } > $env.tmp && mv $env.tmp $env
   echo "Uploads for team $team will use $appleid ($DIR/ci-$team.env). Submitting for review still needs an API key or the website."
   ;;
+android)
+  usage="usage: $0 android <application-id> <upload.jks> [--alias upload] [--from-login <keychain item>]"
+  app=${2:?$usage}; store=${3:?$usage}; shift 3; alias=upload; item=""
+  while (( $# )); do
+    case $1 in
+      --alias) alias=${2:?$usage}; shift 2 ;;
+      --from-login) item=${2:?$usage}; shift 2 ;;
+      *) echo "$usage"; exit 1 ;;
+    esac
+  done
+  [[ $app =~ '^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$' ]] || { echo "Not an application ID: $app"; exit 1; }
+  store=${store:A}; [[ -f $store ]] || { echo "No keystore at $store"; exit 1; }
+  [[ -f $KC ]] || { echo "Run '$0 keychain' first"; exit 1; }
+  source ${0:A:h}/../android/jdk.sh
+  jdk=$(resolve_jdk) || { echo "No JDK found: install Android Studio in /Applications first"; exit 1; }
+  if [[ -n $item ]]; then
+    storepass=$(security find-generic-password -s "$item" -w $HOME/Library/Keychains/login.keychain-db) || { echo "No item '$item' in the login keychain"; exit 1; }
+  else
+    read -rs "storepass?Password of $store (hidden): "; echo
+  fi
+  # Prove it before storing it: sign a throwaway file with exactly what the job will use.
+  tmp=$(mktemp -d); trap 'rm -rf $tmp' EXIT
+  print test > $tmp/test.txt; (cd $tmp && zip -q test.jar test.txt)
+  UPLOAD_KEY_PASS=$storepass $jdk/bin/jarsigner -keystore $store -storepass:env UPLOAD_KEY_PASS -keypass:env UPLOAD_KEY_PASS \
+    $tmp/test.jar $alias > $tmp/log 2>&1 || {
+    grep -v '^Picked up' $tmp/log | head -3
+    echo "Can't sign with alias '$alias' in $store: wrong password or alias, or the key has a password of its own"
+    echo "(give it the keystore's: keytool -keypasswd -keystore $store -alias $alias)"; exit 1; }
+  security unlock-keychain -p "$(cat $PASSFILE)" $KC
+  security add-generic-password -U -a "$app" -s ios-selfhosted-ci-android-upload -w "$storepass" $KC
+  conf=$HOME/.config/ios-selfhosted-ci/android; mkdir -p $conf
+  printf 'KEYSTORE=%s\nKEY_ALIAS=%s\n' ${(q)store} ${(q)alias} > $conf/$app.env && chmod 600 $conf/$app.env
+  echo "Google Play uploads of $app will be signed with $store ($alias). Keep a backup of the keystore and its password."
+  ;;
 status)
   [[ -f $KC ]] && { echo "ci.keychain: yes"; security find-identity -v -p codesigning $KC | sed 's/^/  /'; } || echo "ci.keychain: no"
   found=0
@@ -103,6 +141,8 @@ status)
   done
   (( found )) || echo "App Store Connect API key: no"
   echo "App Store profiles for manual signing:"; python3 ${0:A:h}/profiles.py list | sed 's/^/  /'
+  echo "Android upload keys:"
+  for env in $HOME/.config/ios-selfhosted-ci/android/*.env(N); do echo "  ${env:t:r}: $(sed -n 's/^KEYSTORE=//p' $env)"; done
   ;;
-*) sed -n '6,14p' $0; exit 1 ;;
+*) sed -n '6,17p' $0; exit 1 ;;
 esac

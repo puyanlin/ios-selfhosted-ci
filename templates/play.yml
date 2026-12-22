@@ -1,0 +1,37 @@
+# The pipeline lives in __CI_REPO__; this file only holds this repo's settings.
+# Run it from GitHub › Actions › Google Play › Run workflow (works from the GitHub mobile app too).
+name: Google Play
+run-name: Google Play ${{ inputs.branch || github.ref_name }}${{ !inputs.upload && ' (dry run)' || format(' → {0}', inputs.track) }}
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: 'Branch / tag / commit to build (empty = the branch selected above; it does not need to contain this workflow)'
+        default: ''
+      upload:
+        description: 'Upload to Google Play (untick = build and sign only, dry run)'
+        type: boolean
+        default: true
+      track:
+        description: 'Testing track'
+        type: choice
+        options: [internal, alpha, beta]
+        default: internal
+      status:
+        description: 'draft = roll it out in Play Console; completed = testers get it right away'
+        type: choice
+        options: [draft, completed]
+        default: draft
+      release-notes:
+        description: 'Release notes (optional)'
+        default: ''
+jobs:
+  play:
+    uses: __CI_REPO__/.github/workflows/play.yml@__CI_REF__
+    with:
+      package: __APPLICATION_ID__
+      branch: ${{ inputs.branch }}
+      upload: ${{ inputs.upload }}
+      track: ${{ inputs.track }}
+      status: ${{ inputs.status }}
+      release-notes: ${{ inputs.release-notes }}

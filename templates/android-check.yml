@@ -1,0 +1,12 @@
+# The pipeline lives in __CI_REPO__; this file only holds this repo's settings.
+name: Android check
+on: [pull_request, workflow_dispatch]
+jobs:
+  android-check:
+    uses: __CI_REPO__/.github/workflows/android-check.yml@__CI_REF__
+    with:
+      tasks: ':app:testDebugUnitTest :app:assembleDebug'
+      # Only build when a PR touches the Android app (the skipped check still passes)
+      paths: |
+        android/**
+        .github/workflows/android-check.yml

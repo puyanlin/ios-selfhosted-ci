@@ -20,4 +20,5 @@ Semver: a fix → patch; a new input, script or feature → minor; anything call
 ## Checking
 
 - `zsh -n` every changed zsh script; `python3 -m unittest discover -s check` for the path filter.
+- `android/test.sh` on a Mac with Android Studio for changes under `android/` (throwaway key, fake `gplay`).
 - `scripts/doctor.sh` (and `--compare <host>` with a second runner Mac) for environment changes.

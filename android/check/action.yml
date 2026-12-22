@@ -1,0 +1,38 @@
+name: Android PR check
+description: Unit tests and a debug build with Gradle on a self-hosted Mac.
+inputs:
+  tasks:
+    description: Space-separated Gradle tasks, e.g. ":app:testDebugUnitTest :app:assembleDebug"
+    required: true
+  directory:
+    description: Folder of the Gradle project (where gradlew is), relative to the repo root
+    default: android
+  java-home:
+    description: JDK home (~/ allowed); empty = JAVA_HOME, else Android Studio's own JDK
+    default: ''
+  paths:
+    description: "Only build when the pull request changes a file matching one of these patterns (newline-separated, GitHub's on.pull_request.paths syntax). Empty = every pull request. A skipped build still passes the check"
+    default: ''
+  paths-ignore:
+    description: Skip the build when every changed file matches one of these patterns (same syntax)
+    default: ''
+runs:
+  using: composite
+  steps:
+    # The same path filter as the iOS check: any doubt answers build=true, and it never fails the job.
+    - id: changes
+      if: inputs.paths != '' || inputs.paths-ignore != ''
+      continue-on-error: true
+      shell: bash
+      env:
+        PATHS: ${{ inputs.paths }}
+        PATHS_IGNORE: ${{ inputs.paths-ignore }}
+      run: /usr/bin/python3 "${{ github.action_path }}/../../check/changes.py"
+    - if: steps.changes.outputs.build != 'false'
+      shell: zsh {0}
+      env:
+        TASKS: ${{ inputs.tasks }}
+        PROJECT_DIR: ${{ inputs.directory }}
+        JAVA_HOME_INPUT: ${{ inputs.java-home }}
+      # exec: the runner signals only this step's process when the job is cancelled; check.sh handles it.
+      run: exec ${{ github.action_path }}/../check.sh

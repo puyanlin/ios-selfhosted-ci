@@ -1,0 +1,33 @@
+# Reusable: Android unit tests + debug build for pull requests, on the self-hosted Mac (Android Studio's JDK and SDK).
+# Call it from an app repo: uses: puyanlin/ios-selfhosted-ci/.github/workflows/android-check.yml@v1
+# The resulting check is named "<caller job id> / build", e.g. "android-check / build".
+name: Android check
+on:
+  workflow_call:
+    inputs:
+      tasks: { type: string, required: true, description: 'Gradle tasks, e.g. ":app:testDebugUnitTest :app:assembleDebug"' }
+      directory: { type: string, default: android, description: 'Folder with gradlew, relative to the repo root' }
+      java-home: { type: string, default: '', description: "Empty = Android Studio's own JDK" }
+      paths: { type: string, default: '', description: "Only build when the PR changes a file matching one of these patterns (newline-separated, GitHub's on.pull_request.paths syntax). A skipped build still passes" }
+      paths-ignore: { type: string, default: '', description: 'Skip the build when every changed file matches one of these patterns' }
+      runner-label: { type: string, default: macos-xcode }
+jobs:
+  build:
+    # Never build fork PRs on the Mac.
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: [self-hosted, "${{ inputs.runner-label }}"]
+    concurrency:
+      group: android-check-${{ github.repository }}-${{ inputs.directory }}-${{ github.head_ref || github.ref }}
+      cancel-in-progress: true
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: puyanlin/ios-selfhosted-ci/android/check@v1
+        with:
+          tasks: ${{ inputs.tasks }}
+          directory: ${{ inputs.directory }}
+          java-home: ${{ inputs.java-home }}
+          paths: ${{ inputs.paths }}
+          paths-ignore: ${{ inputs.paths-ignore }}
