@@ -24,7 +24,7 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
-      - uses: puyanlin/ios-selfhosted-ci/android/check@v1
+      - uses: puyanlin/ios-selfhosted-ci/android/check@trial/android
         with:
           tasks: ${{ inputs.tasks }}
           directory: ${{ inputs.directory }}

@@ -31,7 +31,7 @@ jobs:
           ref: ${{ inputs.branch || github.ref }}
           # A project that derives its version code from the commit count needs the whole history.
           fetch-depth: ${{ inputs.version-code == 'project' && '0' || '1' }}
-      - uses: puyanlin/ios-selfhosted-ci/android/play@v1
+      - uses: puyanlin/ios-selfhosted-ci/android/play@trial/android
         with:
           package: ${{ inputs.package }}
           tasks: ${{ inputs.tasks }}
