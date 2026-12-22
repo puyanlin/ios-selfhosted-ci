@@ -29,6 +29,8 @@ Production is refused on purpose: promote a tested build in Play Console.
    ```
    It signs a throwaway file first, so a wrong password or alias shows up here and not in a job. The password goes into
    `ci.keychain` (jobs can't read the login keychain); the keystore stays where it is.
+   Keep it out of `Desktop`, `Documents` and `Downloads`: macOS asks for permission before a background job may read
+   those, and nobody sees the question.
    A project that signs its own release bundle uses `signing: project` instead and skips this.
 2. **Access on Google Play** — Play Console › *Users and permissions* › the service account › *App permissions* › add the
    app with *Release apps to testing tracks*. The app must exist there, and its very first bundle has to be uploaded by
