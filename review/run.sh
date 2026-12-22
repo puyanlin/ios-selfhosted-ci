@@ -23,7 +23,7 @@ claude)
   [ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ] || { echo "::error::Claude needs the CLAUDE_CODE_OAUTH_TOKEN secret (claude setup-token)"; exit 1; }
   # Fresh config dir: never load the runner user's ~/.claude (hooks, plugins, MCP servers) in a headless job.
   export CLAUDE_CONFIG_DIR=$WORK/claude-config
-  "$CLAUDE" -p "$PROMPT" --model "${MODEL:-claude-opus-5-5}" --output-format json \
+  "$CLAUDE" -p "$PROMPT" --model "${MODEL:-claude-opus-5-6}" --output-format json \
     --allowedTools "Read,Grep,Glob" > "$WORK/claude.json"
   python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("result",""))' "$WORK/claude.json" > "$RAW"
   ;;
