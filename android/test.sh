@@ -60,6 +60,8 @@ today=$(date +%y%m%d)
 
 check "no key set up yet"            "$(play UPLOAD=false)"  "*No upload key for $APP*exit 1"
 check "setup refuses a wrong password" "$(setup $APP "$T/upload key.jks" <<< wrong)" "*Can't sign*exit 1"
+mkdir -p $H/Desktop; cp "$T/upload key.jks" $H/Desktop/k.jks
+check "setup refuses a key on the Desktop" "$(setup $APP $H/Desktop/k.jks <<< 's3cret $pass')" "*macOS blocks runner jobs*exit 1"
 check "setup stores the key"         "$(setup $APP "$T/upload key.jks" <<< 's3cret $pass')" "*will be signed with*exit 0"
 check "setup does not write the password" "$(cat $H/.config/ios-selfhosted-ci/android/$APP.env)" "KEYSTORE=*KEY_ALIAS=upload"
 out=$(play UPLOAD=false)
@@ -80,4 +82,6 @@ check "project decides"              "$(play VERSION_CODE=project | grep '^gradl
 check "a used number is refused"     "$(play VERSION_CODE=9)" "*not higher than 9*exit 1"
 check "already signed by the project" "$(play SIGNED=1)" "*already signed*exit 1"
 check "project signing without a key" "$(play SIGNING=project)" "*is not signed*exit 1"
+sed -i '' "s|^KEYSTORE=.*|KEYSTORE=$H/Desktop/k.jks|" $H/.config/ios-selfhosted-ci/android/$APP.env
+check "a key on the Desktop stops early" "$(play)" "*macOS blocks background jobs*exit 1"
 (( fails )) && { echo "\n$fails failed"; exit 1; } || echo "\nAll passed"

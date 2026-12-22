@@ -27,6 +27,7 @@ if [[ $SIGNING == runner ]]; then
   [[ -f $conf ]] || fail "No upload key for $PACKAGE on this Mac: $SETUP"
   source $conf
   [[ -f $KEYSTORE && -n $KEY_ALIAS ]] || fail "The upload key in $conf is gone: $SETUP"
+  [[ $KEYSTORE != $HOME/(Desktop|Documents|Downloads)/* ]] || fail "macOS blocks background jobs from reading $KEYSTORE. Move it out of Desktop/Documents/Downloads, then $SETUP"
   [[ -f $CI_KC && -f $HOME/.appstoreconnect/ci-keychain.pass ]] || fail "No ci.keychain on this Mac: run scripts/ci-signing-setup.sh keychain"
   security unlock-keychain -p "$(<$HOME/.appstoreconnect/ci-keychain.pass)" $CI_KC
   security find-generic-password -s ios-selfhosted-ci-android-upload -a $PACKAGE $CI_KC >/dev/null 2>&1 || fail "No password for $PACKAGE in ci.keychain: $SETUP"
@@ -84,9 +85,13 @@ for aab in $aabs; do
   if [[ $SIGNING == runner ]]; then
     [[ $has_signature == False ]] || fail "${aab:t} is already signed by the Gradle project: use signing: project"
     # jarsigner reads the password from its own environment (":env"), so it is on no command line and in no log.
+    # Time-boxed and without stdin: nobody is there to answer a prompt.
+    rc=0
     UPLOAD_KEY_PASS="$(security find-generic-password -s ios-selfhosted-ci-android-upload -a $PACKAGE -w $CI_KC)" \
-      $JAVA_HOME/bin/jarsigner -J-Duser.language=en -keystore $KEYSTORE -storepass:env UPLOAD_KEY_PASS -keypass:env UPLOAD_KEY_PASS \
-      $out $KEY_ALIAS > $WORK/jarsigner.log 2>&1 || { tail -5 $WORK/jarsigner.log; fail "Signing ${aab:t} failed"; }
+      perl -e 'alarm 300; exec @ARGV' $JAVA_HOME/bin/jarsigner -J-Duser.language=en -keystore $KEYSTORE \
+      -storepass:env UPLOAD_KEY_PASS -keypass:env UPLOAD_KEY_PASS $out $KEY_ALIAS </dev/null > $WORK/jarsigner.log 2>&1 || rc=$?
+    (( rc == 142 )) && fail "Signing ${aab:t} did not finish within 5 minutes. Usually macOS is asking for permission to read $KEYSTORE: $SETUP"
+    (( rc == 0 )) || { tail -5 $WORK/jarsigner.log; fail "Signing ${aab:t} failed"; }
   else
     [[ $has_signature == True ]] || fail "${aab:t} is not signed: the Gradle project has no signing config here. Use signing: runner"
   fi

@@ -110,6 +110,8 @@ android)
   done
   [[ $app =~ '^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$' ]] || { echo "Not an application ID: $app"; exit 1; }
   store=${store:A}; [[ -f $store ]] || { echo "No keystore at $store"; exit 1; }
+  # Files there need a permission prompt that a runner job can never answer: jarsigner would hang.
+  [[ $store != $HOME/(Desktop|Documents|Downloads)/* ]] || { echo "macOS blocks runner jobs from reading files in Desktop, Documents and Downloads. Copy the keystore somewhere else first, e.g. ~/${store:t}"; exit 1; }
   [[ -f $KC ]] || { echo "Run '$0 keychain' first"; exit 1; }
   source ${0:A:h}/../android/jdk.sh
   jdk=$(resolve_jdk) || { echo "No JDK found: install Android Studio in /Applications first"; exit 1; }
