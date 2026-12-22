@@ -10,7 +10,7 @@ A self-hosted runner executes whatever the workflow and the code under test tell
 
 ## What the design protects
 
-- **Login keychain isolation.** The runner LaunchAgent created by `svc.sh` has `SessionCreate=true`, so jobs run in their own security session and cannot use your unlocked login keychain (browser passwords, tokens, iCloud keys). Signing uses `ci.keychain`, which contains **only** your signing identities. Do not remove `SessionCreate` to "fix" signing — use `ci-signing-setup.sh` instead.
+- **Login keychain isolation.** The runner LaunchAgent created by `svc.sh` has `SessionCreate=true`, so jobs run in their own security session and cannot use your unlocked login keychain (browser passwords, tokens, iCloud keys). Signing uses `ci.keychain`, which contains **only** your signing identities (and, for Android, the password of each upload keystore). Do not remove `SessionCreate` to "fix" signing — use `ci-signing-setup.sh` instead.
 - **No signing material in GitHub.** Certificates and the API key never go to GitHub secrets, so a leaked Actions log or a malicious workflow in another repo can't exfiltrate them via GitHub.
 - **Reviews can't push code.** The Claude review job has `contents: read` and only the tools needed to read the diff and comment.
 

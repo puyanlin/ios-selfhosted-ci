@@ -31,6 +31,7 @@ What you get:
 - **AI review** — each PR gets inline comments + a summary from Claude, Codex or Gemini (whichever you use), through its CLI on a dedicated runner so it never blocks builds.
 - **No certificates to juggle** — Xcode cloud signing with an App Store Connect API key; no p12/profiles in secrets, no fastlane match. (Already on fastlane? See [docs/fastlane.md](docs/fastlane.md).)
 - **One command per new app** — `scripts/bootstrap-repo.sh MyApp` sets up runners, workflows, ruleset and verifies a build.
+- **Android too** — if the app has an Android version, the same Mac runs its PR check and uploads it to a Google Play testing track. See [docs/android.md](docs/android.md).
 - **Change once, apply everywhere** — app repos only call the reusable workflows; edit prompts, models or steps here.
 
 > ⚠️ **Private repos only.** A self-hosted runner on a public repo lets anyone's pull request run code on your Mac. The scripts refuse public repos. Read [docs/security.md](docs/security.md) before you start.
@@ -263,6 +264,17 @@ Install several Xcodes side by side (e.g. with [xcodes](https://github.com/Xcode
 | | `runner` | `auto` | `auto` = your Mac's `claude-review` runner |
 | | `claude-path`, `bun-path` | download each run | Point at local installs; `~/` works, so several runner Macs can share one caller file |
 | | `language` | `English` | Language of the review comments |
+| android-check | `tasks` | — | Gradle tasks, e.g. `:app:testDebugUnitTest :app:assembleDebug` |
+| | `directory` | `android` | Folder with `gradlew` |
+| | `paths`, `paths-ignore` | — | As in pr-check |
+| play | `package` | — | Application ID |
+| | `branch`, `upload` | as in testflight | `upload: false` = build and sign only; the bundle is kept as an artifact |
+| | `tasks`, `bundles` | `:app:bundleRelease`, every release `.aab` | Several bundles (phone + TV) go into one release |
+| | `track`, `status` | `internal`, `draft` | Testing tracks only |
+| | `version-code` | `date` | `date`, `next`, `project` or a number ([docs](docs/android.md#version-codes)) |
+| | `signing` | `runner` | `runner` = the upload key set up on the Mac, `project` = the Gradle project signs |
+| | `release-notes`, `release-notes-language` | —, `en-US` | Plain text, or JSON for several languages |
+| both Android | `java-home` | Android Studio's JDK | |
 | all | `runner-label` | `macos-xcode` / `claude-review` | |
 
 ## More
@@ -270,6 +282,7 @@ Install several Xcodes side by side (e.g. with [xcodes](https://github.com/Xcode
 - [docs/security.md](docs/security.md) — threat model and hardening
 - [docs/troubleshooting.md](docs/troubleshooting.md) — every pitfall we hit, with fixes
 - [docs/fastlane.md](docs/fastlane.md) — using your existing fastlane lanes
+- [docs/android.md](docs/android.md) — PR check and Google Play uploads for an Android version
 - [docs/manual-signing.md](docs/manual-signing.md) — company teams without an Admin key
 
 ## License

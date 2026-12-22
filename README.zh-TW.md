@@ -31,6 +31,7 @@
 - **AI review**：每個 PR 由 Claude、Codex 或 Gemini（你用哪家就用哪家）留 inline comment 和總結，跑在專用 runner 上，不會卡住 build。
 - **不用管憑證檔**：Xcode 雲端簽章＋App Store Connect API 金鑰；不用把 p12、profile 放進 secrets，也不用 fastlane match。（已經在用 fastlane？見 [docs/fastlane.md](docs/fastlane.md)。）
 - **新 app 一個指令設好**：`scripts/bootstrap-repo.sh MyApp`，runner、workflow、ruleset 一次到位，並跑一次編譯驗證。
+- **Android 也能一起**：App 有 Android 版的話，同一台 Mac 也能跑它的 PR 檢查、簽章並上傳 Google Play 測試軌，見 [docs/android.md](docs/android.md)（英文）。
 - **改一次、全部生效**：app repo 只呼叫這裡的共用 workflow；prompt、模型、流程都在這裡改。
 
 > ⚠️ **只能用在 private repo。** self-hosted runner 掛在 public repo 上，任何人發的 PR 都能在你的 Mac 上執行程式。腳本會拒絕 public repo。開始前請先讀 [docs/security.md](docs/security.md)。
@@ -241,6 +242,7 @@ asc review status --app APP_ID
 - [docs/security.md](docs/security.md)：威脅模型與加固建議
 - [docs/troubleshooting.md](docs/troubleshooting.md)：實際踩過的坑與解法
 - [docs/fastlane.md](docs/fastlane.md)：沿用既有的 fastlane lane
+- [docs/android.md](docs/android.md)：Android 版的 PR 檢查與 Google Play 上傳（英文）
 - [docs/manual-signing.zh-TW.md](docs/manual-signing.zh-TW.md)：公司團隊、沒有「管理」金鑰時的手動簽章
 
 ## 授權
