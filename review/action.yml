@@ -5,7 +5,7 @@ inputs:
     description: claude | codex | gemini
     default: claude
   model:
-    description: "Model ID; empty = the provider's default (claude-opus-5-5 for Claude)"
+    description: "Model ID; empty = the provider's default (for Claude: DEFAULT_CLAUDE_MODEL in run.sh)"
     default: ''
   language:
     default: English
@@ -63,7 +63,8 @@ runs:
         open(sys.argv[2],'w').write(t)
         PY
         echo "work=$WORK" >> "$GITHUB_OUTPUT"
-    - shell: bash
+    - id: review
+      shell: bash
       env:
         PROVIDER: ${{ inputs.provider }}
         MODEL: ${{ inputs.model }}
@@ -80,4 +81,5 @@ runs:
         GH_TOKEN: ${{ github.token }}
         PR: ${{ github.event.pull_request.number }}
         HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-      run: python3 ${{ github.action_path }}/post.py "${{ steps.prep.outputs.work }}/review.json" "${{ inputs.provider }}${{ inputs.model && format(' · {0}', inputs.model) || '' }}"
+        MODEL: ${{ steps.review.outputs.model }}
+      run: python3 ${{ github.action_path }}/post.py "${{ steps.prep.outputs.work }}/review.json" "${{ inputs.provider }}${MODEL:+ · $MODEL}"

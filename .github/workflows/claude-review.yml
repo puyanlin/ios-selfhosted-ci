@@ -3,7 +3,7 @@ name: Claude review
 on:
   workflow_call:
     inputs:
-      model: { type: string, default: claude-opus-5-5 }
+      model: { type: string, default: '' }
       claude-path: { type: string, default: '' }
       bun-path: { type: string, default: '' }
       runner-label: { type: string, default: claude-review }

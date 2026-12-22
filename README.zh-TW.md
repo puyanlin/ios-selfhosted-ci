@@ -222,7 +222,8 @@ asc review status --app APP_ID
 | `gemini` | `gemini`（`npm i -g @google/gemini-cli`） | 在 runner 上執行一次 `gemini` 登入 Google 帳號，或 secret `GEMINI_API_KEY` |
 
 每個 job 只把登入憑證複製到一個乾淨的暫存設定目錄，你自己的設定、外掛、MCP 都不會在 CI 裡載入。新 repo 的預設值用設定檔的
-`REVIEW_PROVIDER`，或 `bootstrap-repo.sh MyApp --review-provider codex`；模型用 `model:` 指定。也可以設
+`REVIEW_PROVIDER`，或 `bootstrap-repo.sh MyApp --review-provider codex`；模型用 `model:` 指定（只影響那個 repo；全部 repo 的 Claude
+預設模型只寫在 `review/run.sh` 的 `DEFAULT_CLAUDE_MODEL`）。也可以設
 `runner: '"ubuntu-latest"'` 跑在 GitHub 代管機器（會自動安裝 CLI，但一定要設 API 金鑰的 secret）。Codex 和 Gemini 在這裡的實戰經驗比 Claude 少。
 
 ## 指定 Xcode 版本

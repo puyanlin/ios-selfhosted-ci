@@ -3,6 +3,8 @@
 # Env: PROVIDER, MODEL, PROMPT_FILE, SCHEMA_FILE, WORK, CLAUDE_PATH, and optionally
 #      CLAUDE_CODE_OAUTH_TOKEN / OPENAI_API_KEY / GEMINI_API_KEY (else the runner user's CLI login is used).
 set -euo pipefail
+# The one place that names the Claude model. Every repo that doesn't pass `model:` gets this one.
+DEFAULT_CLAUDE_MODEL=claude-opus-5-6
 RAW=$WORK/raw.txt
 PROMPT=$(cat "$PROMPT_FILE")
 hosted() { [ "${RUNNER_ENVIRONMENT:-}" = github-hosted ]; }
@@ -14,6 +16,7 @@ need() {  # need <command> <npm package> <login hint>
 
 case "$PROVIDER" in
 claude)
+  MODEL=${MODEL:-$DEFAULT_CLAUDE_MODEL}
   # claude-path may start with ~/ so one caller file works for every runner Mac, whatever its user name.
   CLAUDE=${CLAUDE_PATH:-claude}; case $CLAUDE in "~/"*) CLAUDE=$HOME/${CLAUDE#"~/"} ;; esac
   if ! command -v "$CLAUDE" >/dev/null; then
@@ -23,7 +26,7 @@ claude)
   [ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ] || { echo "::error::Claude needs the CLAUDE_CODE_OAUTH_TOKEN secret (claude setup-token)"; exit 1; }
   # Fresh config dir: never load the runner user's ~/.claude (hooks, plugins, MCP servers) in a headless job.
   export CLAUDE_CONFIG_DIR=$WORK/claude-config
-  "$CLAUDE" -p "$PROMPT" --model "${MODEL:-claude-opus-5-5}" --output-format json \
+  "$CLAUDE" -p "$PROMPT" --model "$MODEL" --output-format json \
     --allowedTools "Read,Grep,Glob" > "$WORK/claude.json"
   python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("result",""))' "$WORK/claude.json" > "$RAW"
   ;;
@@ -60,6 +63,8 @@ gemini)
   ;;
 *) echo "::error::provider must be claude, codex or gemini (got '$PROVIDER')"; exit 1 ;;
 esac
+# For the review's heading: the model that actually ran (empty = the Codex or Gemini CLI picked its own).
+echo "model=${MODEL:-}" >> "${GITHUB_OUTPUT:-/dev/null}"
 
 # Pull the JSON object out of the answer (models sometimes wrap it in prose or ``` fences) and sanity-check it.
 python3 - "$RAW" "$WORK/review.json" <<'PY'
